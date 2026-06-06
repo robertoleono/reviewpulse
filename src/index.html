@@ -49,6 +49,9 @@
       .reply { background: #0e1424; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
       .reply .lbl { color: var(--accent); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px; }
       .spin { color: var(--muted); font-size: 13px; }
+      .trends { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; }
+      .trends .h { color: var(--accent); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+      .trends .t { display: inline-block; background: rgba(255,93,108,.12); color: var(--red); border: 1px solid rgba(255,93,108,.3); padding: 3px 10px; border-radius: 999px; font-size: 13px; margin: 3px 6px 3px 0; }
       footer { margin-top: 40px; color: var(--muted); font-size: 12px; }
     </style>
   </head>
@@ -71,6 +74,7 @@
         <div class="stat"><div class="n" id="s-sent">-</div><div class="l">net sentiment</div></div>
       </div>
 
+      <div id="trends" class="trends" hidden></div>
       <div class="feed" id="feed"></div>
       <footer>Demo runs on-device. Production ingests concurrently to Aurora DSQL across regions. Built for H0.</footer>
     </div>
@@ -84,40 +88,42 @@
       }
       const tier = (u) => (u >= 70 ? 'urgent' : u >= 40 ? 'watch' : 'ok');
 
+      const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
       $('go').addEventListener('click', run);
       async function run() {
         $('go').disabled = true;
-        $('feed').innerHTML = '<div class="spin">Pulling reviews and analyzing in real time...</div>';
-        const reviews = await (await fetch('/api/sample')).json();
+        $('feed').innerHTML = '<div class="spin">Analyzing every review in real time and saving to the database...</div>';
+        $('trends').hidden = true;
+        const res = await (await fetch('/api/analyze-business', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ businessName: $('biz').value, brandVoice: 'warm, professional, concise - ' + $('biz').value })
+        })).json();
         $('feed').innerHTML = '';
         $('stats').hidden = false;
-        let urgent = 0, sentScore = 0, done = 0;
-        const brandVoice = 'warm, professional, concise - ' + $('biz').value;
-        for (const r of reviews) {
-          const res = await (await fetch('/api/analyze', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ review: r, brandVoice })
-          })).json();
-          const a = res.analysis || {};
+        $('s-urgent').textContent = res.stats.urgent;
+        $('s-total').textContent = res.stats.total;
+        $('s-sent').textContent = res.stats.sentiment;
+        // trends: "surface the pattern"
+        if (res.trends && res.trends.length) {
+          $('trends').hidden = false;
+          $('trends').innerHTML = '<div class="h">Trends this week (recurring complaints)</div>' +
+            res.trends.map((t) => `<span class="t">${esc(t.topic)} &times;${t.count}</span>`).join('');
+        }
+        for (const r of res.reviews) {
+          const a = r.analysis || {};
           const t = tier(a.urgency || 0);
-          if (t === 'urgent') urgent++;
-          sentScore += a.sentiment === 'positive' ? 1 : a.sentiment === 'negative' ? -1 : 0;
-          done++;
           const card = document.createElement('div');
           card.className = 'card ' + t;
           card.innerHTML = `
             <div class="row1">
               ${ratingDots(r.rating)}
-              <span class="src">${r.source} · ${r.author || 'anonymous'}</span>
+              <span class="src">${esc(r.source)} · ${esc(r.author || 'anonymous')}</span>
               <span class="pill ${t}">${t === 'urgent' ? 'reply now' : t === 'watch' ? 'watch' : 'ok'} · ${a.urgency || 0}</span>
             </div>
-            <div class="body">${r.body}</div>
-            <div class="topics">${(a.topics || []).map((x) => `<span class="topic">${x}</span>`).join('')}</div>
-            ${a.reply ? `<div class="reply"><span class="lbl">Suggested reply</span>${a.reply}</div>` : ''}`;
+            <div class="body">${esc(r.body)}</div>
+            <div class="topics">${(a.topics || []).map((x) => `<span class="topic">${esc(x)}</span>`).join('')}</div>
+            ${a.reply ? `<div class="reply"><span class="lbl">Suggested reply</span>${esc(a.reply)}</div>` : ''}`;
           $('feed').appendChild(card);
-          $('s-urgent').textContent = urgent;
-          $('s-total').textContent = done;
-          $('s-sent').textContent = sentScore > 0 ? 'Positive' : sentScore < 0 ? 'Negative' : 'Mixed';
         }
         $('go').disabled = false;
       }
