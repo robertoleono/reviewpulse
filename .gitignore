@@ -1,0 +1,5 @@
+node_modules/
+*.local
+.groq_key.local
+.env
+.DS_Store

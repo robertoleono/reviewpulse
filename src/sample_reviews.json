@@ -1,0 +1,7 @@
+[
+  { "source": "google", "author": "María G.", "rating": 1, "body": "Esperé 45 minutos y la recepcionista fue grosera. Nunca vuelvo, voy a pedir reembolso.", "posted_at": "2026-06-01T14:00:00Z" },
+  { "source": "yelp", "author": "James T.", "rating": 5, "body": "Best dentist visit ever. The staff explained everything and there was zero wait. Highly recommend!", "posted_at": "2026-06-02T09:30:00Z" },
+  { "source": "google", "author": "Anon", "rating": 2, "body": "The cleaning was fine but it was way too expensive for what it was. Felt overcharged.", "posted_at": "2026-06-03T16:10:00Z" },
+  { "source": "trustpilot", "author": "Carlos R.", "rating": 3, "body": "Servicio normal. Nada mal pero nada especial. La espera fue un poco larga.", "posted_at": "2026-06-04T11:00:00Z" },
+  { "source": "appstore", "author": "Dana", "rating": 1, "body": "App crashed and charged me twice. This is disgusting, I want a refund or I call my lawyer.", "posted_at": "2026-06-05T08:45:00Z" }
+]
