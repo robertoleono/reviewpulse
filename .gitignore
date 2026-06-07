@@ -3,3 +3,4 @@ node_modules/
 .groq_key.local
 .env
 .DS_Store
+.cerebras_key.local
