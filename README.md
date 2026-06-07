@@ -2,7 +2,14 @@
 
 **Real-time review intelligence. Every review from every platform, in one stream — the agent flags what needs a reply now, writes it on-brand, and surfaces the trend before it hurts you.**
 
-Built for **H0: Hack the Zero Stack** (Vercel + AWS Databases). Frontend on Vercel, data on **Amazon Aurora DSQL**.
+### [▶ Live app: reviewpulse-lac.vercel.app](https://reviewpulse-lac.vercel.app)
+
+`Vercel` · `Amazon Aurora DSQL` · `AI agent (Groq + Cerebras)` · `Built for H0: Hack the Zero Stack`
+
+![ReviewPulse — triage, on-brand replies, and trends](docs/hero.png)
+
+> Type a business name, watch the agent pull its reviews, score each for urgency,
+> write the reply, and surface the recurring complaints — in seconds, in any language.
 
 ---
 
