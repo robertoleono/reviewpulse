@@ -4,3 +4,6 @@ node_modules/
 .env
 .DS_Store
 .cerebras_key.local
+.database_url.local
+.vercel_token.local
+.vercel
