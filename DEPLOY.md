@@ -17,10 +17,13 @@
 - [ ] `npm i pg` (already in plan; adapter `db_aurora.mjs` is written and waiting).
 - [ ] Set `DATABASE_URL` → `store.mjs` auto-selects Aurora. Run once locally against DSQL to create tables + smoke test.
 
-## Step 3 — frontend on Vercel (me + Roberto login, ~15 min)
-- [ ] Wrap the current Node server as a Next.js app (or deploy as Vercel serverless functions — the API routes map 1:1 to current endpoints).
-- [ ] `vercel deploy`. Set env vars on Vercel: `DATABASE_URL`, `GROQ_API_KEY`.
+## Step 3 — frontend on Vercel (DONE structurally; just needs Roberto login)
+- [x] Serverless structure built: `/api/*.mjs` functions (demo-business, analyze-business, logs) + `/public/index.html` + `vercel.json`. Verified: all functions load, handlers resolve deps.
+- [x] `pg` dependency in package.json for Aurora. Backend selector verified both ways.
+- [ ] Roberto: `npx vercel login` (GitHub), then `npx vercel deploy --prod` from the project dir.
+- [ ] On Vercel dashboard, set env vars: `DATABASE_URL` (Aurora DSQL), `GROQ_API_KEY`, `CEREBRAS_API_KEY`.
 - [ ] Confirm the live URL loads + the demo runs end-to-end against DSQL.
+- NOTE: in serverless, SQLite won't persist (ephemeral disk) — `DATABASE_URL` (Aurora DSQL) is REQUIRED for the deployed version. Local dev keeps using SQLite automatically.
 
 ## Step 4 — the 8 deliverables (me, mostly done)
 - [x] Code repo (public, MIT) — ready to push to GitHub.

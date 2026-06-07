@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ReviewPulse — turn every review into action, in real time</title>
+    <style>
+      :root {
+        --bg: #0a0e1a; --panel: #121829; --line: #1f2940; --text: #e8edf7;
+        --muted: #8b97b3; --accent: #5b8cff; --red: #ff5d6c; --amber: #ffb44d; --green: #34d39a;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { background: var(--bg); color: var(--text); font: 15px/1.55 -apple-system, system-ui, "Segoe UI", sans-serif; }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 80px; }
+      header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+      .logo { font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
+      .logo span { color: var(--accent); }
+      .tag { color: var(--muted); font-size: 13px; }
+      .sub { color: var(--muted); margin: 10px 0 26px; max-width: 640px; }
+      .bar { display: flex; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+      input, button { font: inherit; border-radius: 10px; border: 1px solid var(--line); }
+      input { flex: 1; min-width: 260px; background: var(--panel); color: var(--text); padding: 12px 14px; }
+      input::placeholder { color: #5c6a85; }
+      button { background: var(--accent); color: #fff; border: none; padding: 12px 20px; font-weight: 600; cursor: pointer; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .stats { display: flex; gap: 14px; margin: 18px 0 22px; flex-wrap: wrap; }
+      .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; min-width: 130px; }
+      .stat .n { font-size: 26px; font-weight: 800; }
+      .stat .l { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+      .stat.red .n { color: var(--red); }
+      .feed { display: flex; flex-direction: column; gap: 12px; }
+      .card { background: var(--panel); border: 1px solid var(--line); border-left-width: 4px; border-radius: 12px; padding: 16px 18px; opacity: 0; transform: translateY(8px); animation: rise .4s forwards; }
+      @keyframes rise { to { opacity: 1; transform: none; } }
+      .card.urgent { border-left-color: var(--red); }
+      .card.watch { border-left-color: var(--amber); }
+      .card.ok { border-left-color: var(--green); }
+      .row1 { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+      .rating { display: inline-flex; gap: 2px; }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: #2a3147; }
+      .dot.on { background: var(--amber); }
+      .src { color: var(--muted); font-size: 12px; text-transform: capitalize; }
+      .pill { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px; }
+      .pill.urgent { background: rgba(255,93,108,.16); color: var(--red); }
+      .pill.watch { background: rgba(255,180,77,.16); color: var(--amber); }
+      .pill.ok { background: rgba(52,211,154,.16); color: var(--green); }
+      .body { color: var(--text); margin-bottom: 10px; }
+      .topics { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+      .topic { font-size: 11px; color: var(--muted); background: #0e1424; border: 1px solid var(--line); padding: 2px 8px; border-radius: 6px; }
+      .reply { background: #0e1424; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+      .reply .lbl { color: var(--accent); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px; }
+      .spin { color: var(--muted); font-size: 13px; }
+      .trends { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; }
+      .trends .h { color: var(--accent); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+      .trends .t { display: inline-block; background: rgba(255,93,108,.12); color: var(--red); border: 1px solid rgba(255,93,108,.3); padding: 3px 10px; border-radius: 999px; font-size: 13px; margin: 3px 6px 3px 0; }
+      footer { margin-top: 40px; color: var(--muted); font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="logo">Review<span>Pulse</span></div>
+        <div class="tag">real-time review intelligence · powered by Aurora DSQL</div>
+      </header>
+      <p class="sub">Every review from every platform, in one stream. The agent flags what needs a reply now, writes it on-brand, and surfaces the trend before it hurts you.</p>
+
+      <div class="bar">
+        <input id="biz" placeholder="Your business name (e.g. Sunrise Dental)" value="Sunrise Dental" />
+        <input id="biztype" placeholder="Type (dental clinic, restaurant...)" value="dental clinic" style="flex:0 0 230px;min-width:0" />
+        <button id="go">See my reviews analyzed</button>
+      </div>
+      <p id="samplenote" class="sub" style="margin:-2px 0 18px;font-size:12px" hidden>Showing illustrative sample reviews for your business so you can see ReviewPulse in action. Connect your Google/Yelp account to analyze your real reviews.</p>
+
+      <div class="stats" id="stats" hidden>
+        <div class="stat red"><div class="n" id="s-urgent">0</div><div class="l">need reply now</div></div>
+        <div class="stat"><div class="n" id="s-total">0</div><div class="l">reviews</div></div>
+        <div class="stat"><div class="n" id="s-sent">-</div><div class="l">net sentiment</div></div>
+      </div>
+
+      <div id="trends" class="trends" hidden></div>
+      <div class="feed" id="feed"></div>
+      <footer>Demo runs on-device. Production ingests concurrently to Aurora DSQL across regions. Built for H0.</footer>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      function ratingDots(n) {
+        let h = '<span class="rating">';
+        for (let i = 1; i <= 5; i++) h += `<span class="dot ${i <= n ? 'on' : ''}"></span>`;
+        return h + '</span>';
+      }
+      const tier = (u) => (u >= 70 ? 'urgent' : u >= 40 ? 'watch' : 'ok');
+
+      const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+      $('go').addEventListener('click', run);
+      async function run() {
+        $('go').disabled = true;
+        $('feed').innerHTML = '<div class="spin">Finding your reviews and analyzing each one in real time...</div>';
+        $('trends').hidden = true;
+        const res = await (await fetch('/api/demo-business', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ businessName: $('biz').value, businessType: $('biztype').value })
+        })).json();
+        if (res.sampleData) $('samplenote').hidden = false;
+        $('feed').innerHTML = '';
+        $('stats').hidden = false;
+        $('s-urgent').textContent = res.stats.urgent;
+        $('s-total').textContent = res.stats.total;
+        $('s-sent').textContent = res.stats.sentiment;
+        // trends: "surface the pattern"
+        if (res.trends && res.trends.length) {
+          $('trends').hidden = false;
+          $('trends').innerHTML = '<div class="h">Trends this week (recurring complaints)</div>' +
+            res.trends.map((t) => `<span class="t">${esc(t.topic)} &times;${t.count}</span>`).join('');
+        }
+        for (const r of res.reviews) {
+          const a = r.analysis || {};
+          const t = tier(a.urgency || 0);
+          const card = document.createElement('div');
+          card.className = 'card ' + t;
+          card.innerHTML = `
+            <div class="row1">
+              ${ratingDots(r.rating)}
+              <span class="src">${esc(r.source)} · ${esc(r.author || 'anonymous')}</span>
+              <span class="pill ${t}">${t === 'urgent' ? 'reply now' : t === 'watch' ? 'watch' : 'ok'} · ${a.urgency || 0}</span>
+            </div>
+            <div class="body">${esc(r.body)}</div>
+            <div class="topics">${(a.topics || []).map((x) => `<span class="topic">${esc(x)}</span>`).join('')}</div>
+            ${a.reply ? `<div class="reply"><span class="lbl">Suggested reply</span>${esc(a.reply)}</div>` : ''}`;
+          $('feed').appendChild(card);
+        }
+        $('go').disabled = false;
+      }
+    </script>
+  </body>
+</html>
