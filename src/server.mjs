@@ -24,7 +24,8 @@ async function readBody(req) {
 
 const server = createServer(async (req, res) => {
   try {
-    if (req.method === 'GET' && req.url === '/') {
+    const path = (req.url || '/').split('?')[0]; // ignore query string for routing
+    if (req.method === 'GET' && path === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(ui);
     }

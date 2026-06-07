@@ -130,6 +130,11 @@
         }
         $('go').disabled = false;
       }
+
+      // ?auto=1 auto-runs the demo on load (for screen recording / screenshots).
+      if (new URLSearchParams(location.search).get('auto') === '1') {
+        window.addEventListener('load', () => setTimeout(run, 400));
+      }
     </script>
   </body>
 </html>
