@@ -4,8 +4,8 @@
 // Data layer is swappable to Aurora DSQL for the H0 deploy (see db.mjs).
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { analyzeReview } from './agent.mjs';
-import * as db from './db.mjs';
+import { analyzeReview, executionLog } from './agent.mjs';
+import * as db from './store.mjs';
 
 const PORT = 8123;
 const sample = JSON.parse(readFileSync(new URL('./sample_reviews.json', import.meta.url)));
@@ -31,34 +31,39 @@ const server = createServer(async (req, res) => {
     // Analyze + persist a batch of reviews for a business. The core demo action.
     if (req.method === 'POST' && req.url === '/api/analyze-business') {
       const { businessName, brandVoice, reviews } = await readBody(req);
-      const bid = db.upsertBusiness({ name: businessName || 'My Business', brandVoice });
+      const bid = await db.upsertBusiness({ name: businessName || 'My Business', brandVoice });
       const items = (reviews && reviews.length ? reviews : sample);
       const out = [];
       for (const r of items) {
-        const rid = db.insertReview(bid, r);
+        const rid = await db.insertReview(bid, r);
         const a = await analyzeReview(r, brandVoice || `professional, ${businessName}`);
-        db.saveAnalysis(rid, a);
+        await db.saveAnalysis(rid, a);
         out.push({ ...r, analysis: a });
       }
       return json(res, {
         ok: true,
         businessId: bid,
         reviews: out,
-        stats: db.stats(bid),
-        trends: db.trends(bid)
+        stats: await db.stats(bid),
+        trends: await db.trends(bid)
       });
     }
 
     // Re-read a business's stored state (proves persistence to the judge).
     if (req.method === 'GET' && req.url.startsWith('/api/business/')) {
       const id = req.url.split('/').pop();
-      const biz = db.getBusiness(id);
+      const biz = await db.getBusiness(id);
       if (!biz) return json(res, { ok: false, error: 'not found' }, 404);
-      return json(res, { ok: true, business: biz, reviews: db.listReviews(id), stats: db.stats(id), trends: db.trends(id) });
+      return json(res, { ok: true, business: biz, reviews: await db.listReviews(id), stats: await db.stats(id), trends: await db.trends(id) });
     }
 
     if (req.method === 'GET' && req.url === '/api/sample') {
       return json(res, sample);
+    }
+
+    // Agent execution logs — H0 deliverable #8 (auditable trace per review).
+    if (req.method === 'GET' && req.url === '/api/logs') {
+      return json(res, { ok: true, backend: db.BACKEND, log: executionLog.slice(-50) });
     }
 
     res.writeHead(404);
@@ -68,4 +73,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`ReviewPulse on http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`ReviewPulse on http://localhost:${PORT} [backend: ${db.BACKEND}]`));
