@@ -64,9 +64,11 @@
       <p class="sub">Every review from every platform, in one stream. The agent flags what needs a reply now, writes it on-brand, and surfaces the trend before it hurts you.</p>
 
       <div class="bar">
-        <input id="biz" placeholder="Business name (e.g. Sunrise Dental)" value="Sunrise Dental" />
-        <button id="go">Pull and analyze reviews</button>
+        <input id="biz" placeholder="Your business name (e.g. Sunrise Dental)" value="Sunrise Dental" />
+        <input id="biztype" placeholder="Type (dental clinic, restaurant...)" value="dental clinic" style="flex:0 0 230px;min-width:0" />
+        <button id="go">See my reviews analyzed</button>
       </div>
+      <p id="samplenote" class="sub" style="margin:-2px 0 18px;font-size:12px" hidden>Showing illustrative sample reviews for your business so you can see ReviewPulse in action. Connect your Google/Yelp account to analyze your real reviews.</p>
 
       <div class="stats" id="stats" hidden>
         <div class="stat red"><div class="n" id="s-urgent">0</div><div class="l">need reply now</div></div>
@@ -92,12 +94,13 @@
       $('go').addEventListener('click', run);
       async function run() {
         $('go').disabled = true;
-        $('feed').innerHTML = '<div class="spin">Analyzing every review in real time and saving to the database...</div>';
+        $('feed').innerHTML = '<div class="spin">Finding your reviews and analyzing each one in real time...</div>';
         $('trends').hidden = true;
-        const res = await (await fetch('/api/analyze-business', {
+        const res = await (await fetch('/api/demo-business', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ businessName: $('biz').value, brandVoice: 'warm, professional, concise - ' + $('biz').value })
+          body: JSON.stringify({ businessName: $('biz').value, businessType: $('biztype').value })
         })).json();
+        if (res.sampleData) $('samplenote').hidden = false;
         $('feed').innerHTML = '';
         $('stats').hidden = false;
         $('s-urgent').textContent = res.stats.urgent;

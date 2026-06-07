@@ -5,6 +5,7 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { analyzeReview, executionLog } from './agent.mjs';
+import { generateReviews } from './generate_reviews.mjs';
 import * as db from './store.mjs';
 
 const PORT = 8123;
@@ -26,6 +27,24 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && req.url === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(ui);
+    }
+
+    // Self-serve sales demo: generate plausible reviews for ANY business the owner
+    // types, so they see the product on something that feels like theirs.
+    // Clearly labeled as sample/illustrative in the UI (not real scraped data).
+    if (req.method === 'POST' && req.url === '/api/demo-business') {
+      const { businessName, businessType } = await readBody(req);
+      const gen = await generateReviews(businessName || 'My Business', businessType);
+      const brandVoice = `professional, on-brand for ${businessName}`;
+      const bid = await db.upsertBusiness({ name: businessName || 'My Business', brandVoice });
+      const out = [];
+      for (const r of gen.reviews) {
+        const rid = await db.insertReview(bid, r);
+        const a = await analyzeReview(r, brandVoice);
+        await db.saveAnalysis(rid, a);
+        out.push({ ...r, analysis: a });
+      }
+      return json(res, { ok: true, businessId: bid, reviews: out, stats: await db.stats(bid), trends: await db.trends(bid), sampleData: true });
     }
 
     // Analyze + persist a batch of reviews for a business. The core demo action.
